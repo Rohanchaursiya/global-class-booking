@@ -1,4 +1,9 @@
 HELP.md
+
+### Maven ###
+target/
+
+### Gradle ###
 .gradle
 build/
 !gradle/wrapper/gradle-wrapper.jar
@@ -35,3 +40,10 @@ out/
 
 ### VS Code ###
 .vscode/
+
+### Environment & Secret Configurations ###
+.env
+.env.*
+application-local.yml
+application-local.yaml
+**/config/secrets/
