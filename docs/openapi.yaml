@@ -1,0 +1,460 @@
+openapi: 3.0.3
+info:
+  title: Global Class Offering Booking API
+  version: 1.0.0
+  description: Backend API for courses, offerings, sessions, timezone-aware display, and offering-level booking conflict checks.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearerAuth: []
+paths:
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Register a user and return a JWT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '200':
+          description: JWT token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      security: []
+      summary: Authenticate and return a JWT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: JWT token.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/v1/courses:
+    post:
+      tags: [Courses]
+      summary: Create a course.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseRequest'
+      responses:
+        '201':
+          description: Created course.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseResponse'
+    get:
+      tags: [Courses]
+      summary: List all courses.
+      responses:
+        '200':
+          description: Courses.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseResponse'
+  /api/v1/teachers/offerings:
+    post:
+      tags: [Teachers]
+      summary: Create an offering with sessions.
+      parameters:
+        - $ref: '#/components/parameters/TimeZone'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OfferingRequest'
+      responses:
+        '201':
+          description: Created offering.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/teachers/offerings/{offeringId}/sessions:
+    post:
+      tags: [Teachers]
+      summary: Add sessions to an existing offering.
+      parameters:
+        - name: offeringId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - $ref: '#/components/parameters/TimeZone'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddSessionsRequest'
+      responses:
+        '200':
+          description: Updated offering.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OfferingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/v1/teachers/{teacherId}/offerings:
+    get:
+      tags: [Teachers]
+      summary: List offerings for a teacher.
+      parameters:
+        - name: teacherId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - $ref: '#/components/parameters/TimeZone'
+      responses:
+        '200':
+          description: Teacher offerings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfferingResponse'
+  /api/v1/parents/offerings:
+    get:
+      tags: [Parents]
+      summary: List available upcoming offerings.
+      parameters:
+        - $ref: '#/components/parameters/TimeZone'
+      responses:
+        '200':
+          description: Available offerings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OfferingResponse'
+  /api/v1/parents/bookings:
+    post:
+      tags: [Parents]
+      summary: Book an entire offering.
+      parameters:
+        - $ref: '#/components/parameters/TimeZone'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookingRequest'
+      responses:
+        '201':
+          description: Created booking.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BookingResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+  /api/v1/parents/{parentId}/bookings:
+    get:
+      tags: [Parents]
+      summary: List bookings for a parent.
+      parameters:
+        - name: parentId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - $ref: '#/components/parameters/TimeZone'
+      responses:
+        '200':
+          description: Parent bookings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingResponse'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    TimeZone:
+      name: timeZone
+      in: query
+      required: false
+      description: IANA timezone used for local response display, or as default source timezone for local session input.
+      schema:
+        type: string
+        default: UTC
+        example: Asia/Kolkata
+  responses:
+    BadRequest:
+      description: Invalid request or business validation failure.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Booking conflict.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [name, email, password, role]
+      properties:
+        name:
+          type: string
+          example: Demo Teacher
+        email:
+          type: string
+          format: email
+          example: teacher@example.com
+        password:
+          type: string
+          example: password
+        role:
+          type: string
+          enum: [ADMIN, TEACHER, PARENT]
+          example: TEACHER
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+    AuthResponse:
+      type: object
+      properties:
+        token:
+          type: string
+    CourseRequest:
+      type: object
+      required: [title]
+      properties:
+        title:
+          type: string
+          example: Minecraft Coding
+        description:
+          type: string
+          example: Learn coding with Minecraft projects.
+    CourseResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+    OfferingRequest:
+      type: object
+      required: [title, teacherId, courseId, sessions]
+      properties:
+        title:
+          type: string
+          example: Saturday Batch
+        teacherId:
+          type: integer
+          format: int64
+        courseId:
+          type: integer
+          format: int64
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionRequest'
+    AddSessionsRequest:
+      type: object
+      required: [sessions]
+      properties:
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionRequest'
+    SessionRequest:
+      type: object
+      description: Use either UTC startTime/endTime or local startDateTime/endDateTime with a timezone.
+      properties:
+        startTime:
+          type: string
+          format: date-time
+          example: 2026-06-06T12:30:00Z
+        endTime:
+          type: string
+          format: date-time
+          example: 2026-06-06T13:30:00Z
+        startDateTime:
+          type: string
+          format: date-time
+          example: 2026-06-06T18:00:00
+        endDateTime:
+          type: string
+          format: date-time
+          example: 2026-06-06T19:00:00
+        timeZone:
+          type: string
+          example: Asia/Kolkata
+    OfferingResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        teacherId:
+          type: integer
+          format: int64
+        courseId:
+          type: integer
+          format: int64
+        courseTitle:
+          type: string
+        displayTimeZone:
+          type: string
+        sessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionResponse'
+    SessionResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        startTimeLocal:
+          type: string
+          format: date-time
+        endTimeLocal:
+          type: string
+          format: date-time
+    BookingRequest:
+      type: object
+      required: [parentId, offeringId]
+      properties:
+        parentId:
+          type: integer
+          format: int64
+        offeringId:
+          type: integer
+          format: int64
+    BookingResponse:
+      type: object
+      properties:
+        bookingId:
+          type: integer
+          format: int64
+        parentId:
+          type: integer
+          format: int64
+        offeringId:
+          type: integer
+          format: int64
+        offeringTitle:
+          type: string
+        courseTitle:
+          type: string
+        bookingTime:
+          type: string
+          format: date-time
+        displayTimeZone:
+          type: string
+        schedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/SessionSchedule'
+    SessionSchedule:
+      type: object
+      properties:
+        sessionId:
+          type: integer
+          format: int64
+        startTime:
+          type: string
+          format: date-time
+        endTime:
+          type: string
+          format: date-time
+        startTimeLocal:
+          type: string
+          format: date-time
+        endTimeLocal:
+          type: string
+          format: date-time
+    ErrorResponse:
+      type: object
+      properties:
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
