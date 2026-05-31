@@ -32,6 +32,14 @@ class BookingFlowIntegrationTest {
     private UserRepository userRepository;
 
     @Test
+    void shouldExposePublicHomeStatus() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"))
+                .andExpect(jsonPath("$.message").value("Global Class Booking API is running"));
+    }
+
+    @Test
     void shouldCreateOfferingViewInParentTimezoneBookAndRejectOverlap() throws Exception {
         String teacherToken = register("Teacher One", "teacher-flow@example.com", Role.TEACHER);
         String secondTeacherToken = register("Teacher Two", "teacher-two-flow@example.com", Role.TEACHER);
